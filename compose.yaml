@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MARIADB_DATABASE: stockflow
+      MARIADB_USER: demo
+      MARIADB_PASSWORD: local-demo-only
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  market:
+    image: nginx:alpine
+    volumes:
+      - ./market:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/orders.json"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      market:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: stockflow
+      DB_USER: demo
+      DB_PASSWORD: local-demo-only
+      MARKET_URL: http://market/orders.json
+volumes:
+  data:
