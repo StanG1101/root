@@ -4,6 +4,12 @@ A small PHP 8.4 and MariaDB inventory importer. A marketplace may deliver an ord
 
 **Start with [recordSale](Inventory.php)** for the transaction, then [tests.php](tests.php) for the eight-process stock test. [sync.php](sync.php) reads a simulated marketplace over HTTP. All orders and products are fictional.
 
+## Live database demo
+
+Run `docker compose up -d --build --wait web` from a fresh checkout, then open [the local dashboard](http://127.0.0.1:8174/). The dashboard calls PHP over HTTP. Each visitor has an isolated stock allocation in MariaDB. The eight-buyer button resets the allocation and sends eight requests for one unit. Only one transaction should succeed. Reload to read the stored balance. Attempt history and CSV exports are tab-local.
+
+[Deployment notes](deploy/README.md) cover serving the demo under /stockflow/ with Nginx, cleanup and rollback. The dashboard requires a new database or an inventory.created_at timestamp column with a CURRENT_TIMESTAMP default for the cleanup job.
+
 ## Offline walkthrough
 
 Download [StockFlow.html](StockFlow.html) with GitHub’s **Download raw file** button and open the saved file in a browser. Click **Import batch** twice. The second delivery leaves both balances unchanged. Change the quantity on the same line ID to see a conflict, or start the last-unit scenario and export the attempt history.
@@ -28,7 +34,7 @@ On a fresh database the first import prints two applied lines. The second prints
 docker compose exec db mariadb -udemo -plocal-demo-only stockflow -e 'SELECT * FROM inventory; SELECT * FROM sales;'
 ```
 
-Use `docker compose down` to stop. Add `-v` only to discard the demo database. No host ports are published. The credentials are for this local demo only.
+Use `docker compose down` to stop. Add `-v` only to discard the demo database. Only the optional web service binds a host port, on loopback. The credentials are for this local demo only.
 
 ## Decision notes
 

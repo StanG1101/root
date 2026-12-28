@@ -36,5 +36,20 @@ services:
       DB_USER: demo
       DB_PASSWORD: local-demo-only
       MARKET_URL: http://market/orders.json
+  web:
+    build:
+      context: .
+      dockerfile: web.Dockerfile
+    ports:
+      - "127.0.0.1:${STOCKFLOW_PORT:-8174}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_USER: demo
+      DB_NAME: stockflow
+      DB_PASSWORD: local-demo-only
+      HTTPS_ONLY: ${HTTPS_ONLY:-0}
 volumes:
   data:

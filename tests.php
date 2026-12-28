@@ -31,7 +31,7 @@ foreach ([0, -1, 1.5, '1', null, true, 1000001] as $bad) {
 
 $sku = 'TEST-' . strtoupper(bin2hex(random_bytes(5)));
 $db = connect();
-$db->execute_query('INSERT INTO inventory VALUES (?, 3)', [$sku]);
+$db->execute_query('INSERT INTO inventory (sku, available) VALUES (?, 3)', [$sku]);
 $stock = fn() => (int) $db->execute_query('SELECT available FROM inventory WHERE sku = ?', [$sku])->fetch_row()[0];
 try {
     $sale = new Sale($sku, $sku, 2);
