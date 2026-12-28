@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>StockFlow · Order replay</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f7;
+      color: #182b38;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header {
+      background: #102534;
+      color: white;
+    }
+    nav,
+    main {
+      max-width: 1060px;
+      padding: 0 25px;
+      margin: auto;
+    }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav {
+      height: 74px;
+      font-size: 21px;
+      letter-spacing: -0.6px;
+    }
+    nav b {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    nav a {
+      color: #d1e9ef;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      padding: 10px 14px;
+      border: 1px solid #cdd6db;
+      border-radius: 8px;
+      background: white;
+      color: inherit;
+    }
+    button {
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #007662;
+      box-shadow: 0 2px 6px #11223316;
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    nav button {
+      background: #223e50;
+      border-color: #456071;
+      font-size: 13px;
+      padding: 6px 12px;
+      margin-left: 14px;
+    }
+    main {
+      padding-block: 36px;
+    }
+    small,
+    code,
+    .mono {
+      font:
+        13px ui-monospace,
+        monospace;
+    }
+    small {
+      color: #007262;
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+    h1 {
+      font-size: clamp(27px, 5vw, 40px);
+      letter-spacing: -1.6px;
+      margin: 5px 0;
+    }
+    p {
+      margin: 3px 0;
+      color: #506574;
+    }
+    section {
+      background: white;
+      border-radius: 14px;
+      border: 1px solid #dbe2e6;
+      padding: 23px;
+      margin-top: 20px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .grid strong {
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+    i {
+      background: #e1e8ee;
+      border-radius: 3px;
+      display: block;
+      height: 12px;
+      flex: 1;
+    }
+    i.on {
+      background: #008974;
+    }
+    .bar {
+      display: flex;
+      gap: 5px;
+      margin: 16px 0 5px;
+    }
+    .primary {
+      background: #006e60;
+      color: white;
+      border-color: #006e60;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+    form {
+      margin: 18px 0 0;
+      border-top: 1px solid #e2e8ec;
+      padding-top: 15px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+      flex: 1;
+      font-size: 13px;
+      color: #425b6a;
+    }
+    input,
+    select {
+      width: 100%;
+      min-width: 100px;
+      height: 43px;
+      font-size: 15px;
+    }
+    #note {
+      background: #ecf6f4;
+      padding: 13px 16px;
+      color: #145d54;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+    .scroll {
+      overflow: auto;
+      max-height: 295px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      white-space: nowrap;
+      text-align: left;
+      font-size: 14px;
+    }
+    th,
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #e7ecef;
+    }
+    th {
+      font-weight: 500;
+      color: #627481;
+    }
+    td:last-child {
+      font-weight: 600;
+      color: #007262;
+    }
+    td.warn:last-child {
+      color: #994512;
+    }
+    footer {
+      color: #607483;
+      margin: 17px 0;
+      font-size: 13px;
+    }
+    @media (max-width: 650px) {
+      main,
+      nav {
+        padding-inline: 14px;
+      }
+      section {
+        padding: 15px;
+      }
+      .grid {
+        gap: 8px;
+      }
+      .grid section {
+        padding: 13px;
+      }
+      .grid .row {
+        gap: 2px;
+      }
+      .grid strong {
+        font-size: 27px;
+      }
+      nav {
+        font-size: 18px;
+      }
+      form button {
+        width: 100%;
+      }
+      .actions button {
+        flex: 1;
+        font-size: 14px;
+      }
+      label:first-child {
+        flex-basis: 100%;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <b
+        ><svg
+          width="30"
+          height="30"
+          viewBox="0 0 30 30"
+          fill="none"
+          stroke="#61e5c6"
+          stroke-width="2.6"
+        >
+          <path d="m2 8 13-6 13 6-13 6zM2 15l13 6 13-6M2 22l13 6 13-6" /></svg
+        >StockFlow</b
+      ><span
+        ><a
+          href="https://github.com/StanG1101/root/tree/stockflow"
+          target="_blank"
+          rel="noopener"
+          >GitHub ↗</a
+        ><button id="lang">ES</button></span
+      >
+    </nav>
+  </header>
+  <main>
+    <small data-es="SIMULADOR LOCAL">LOCAL SIMULATOR</small>
+    <div class="row">
+      <h1 data-es="Pedidos e inventario">Orders & inventory</h1>
+      <button id="reset" data-es="Reiniciar">Reset</button>
+    </div>
+    <p
+      data-es="Importa dos pedidos y repite el lote. Cada venta debe descontarse una sola vez."
+    >
+      Import two orders, then replay the batch. Each sale should reduce stock
+      only once.
+    </p>
+    <div class="grid" id="products"></div>
+    <section>
+      <h2 data-es="Probar un pedido">Try an order</h2>
+      <div class="actions">
+        <button class="primary" id="batch" data-es="Importar lote">
+          Import batch</button
+        ><button id="last" data-es="8 compradores · 1 unidad">
+          8 buyers · 1 unit
+        </button>
+      </div>
+      <form>
+        <label
+          ><span data-es="ID de línea">Order line ID</span
+          ><input
+            id="line"
+            value="shop:1001:1"
+            required
+            maxlength="80"
+            pattern="[A-Za-z0-9:_\-]+"
+        /></label>
+        <label
+          ><span data-es="Producto">Product</span
+          ><select id="sku">
+            <option>SW-24</option>
+            <option>AP-6</option>
+          </select></label
+        >
+        <label
+          ><span data-es="Cantidad">Quantity</span
+          ><input
+            id="qty"
+            type="number"
+            min="1"
+            max="1000000"
+            value="2"
+            required
+        /></label>
+        <button data-es="Procesar">Process line</button>
+      </form>
+      <div role="status" id="note"></div>
+    </section>
+    <section>
+      <div class="row">
+        <h2 data-es="Historial de intentos">Attempt history</h2>
+        <button id="csv" data-es="Exportar CSV">Export CSV</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-es="ID de línea">Order line ID</th>
+              <th>SKU</th>
+              <th data-es="Cantidad">Quantity</th>
+              <th data-es="Existencias">Stock</th>
+              <th data-es="Resultado">Result</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <footer
+      data-es="Simulación secuencial en JavaScript. El escenario de 8 compradores inicia una sesión nueva. Los datos se borran al recargar. La prueba concurrente de PHP y MariaDB está en tests.php."
+    >
+      Sequential JavaScript simulation. The eight-buyer scenario starts a new
+      session. Reloading clears all data. See tests.php for the concurrent PHP
+      and MariaDB test.
+    </footer>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let es = navigator.language.startsWith("es"),
+      stock,
+      initial,
+      sold,
+      historyRows,
+      notice;
+    const words = [
+      ["Applied", "Aplicado"],
+      ["Duplicate", "Duplicado"],
+      ["ID conflict", "Conflicto de ID"],
+      ["Insufficient stock", "Stock insuficiente"],
+    ];
+    const t = (en, sp) => (es ? sp : en);
+    const labels = [...document.querySelectorAll("[data-es]")].map((el) => [
+      el,
+      el.textContent,
+    ]);
+    function init(last = false) {
+      initial = { "SW-24": last ? 1 : 5, "AP-6": 2 };
+      stock = { ...initial };
+      sold = new Map();
+      historyRows = [];
+      notice = [
+        "Ready. A repeated ID with a different quantity will be rejected.",
+        "Listo. Si repites un ID con otra cantidad, se rechazará.",
+      ];
+    }
+    function submitLine(id, key, n) {
+      const before = stock[key],
+        prev = sold.get(id);
+      let result;
+      if (prev) result = prev.key === key && prev.n === n ? 1 : 2;
+      else if (before < n) result = 3;
+      else {
+        sold.set(id, { key, n });
+        stock[key] -= n;
+        result = 0;
+      }
+      historyRows.push([
+        historyRows.length + 1,
+        id,
+        key,
+        n,
+        before + " → " + stock[key],
+        result,
+      ]);
+      return result;
+    }
+    function draw() {
+      document.documentElement.lang = es ? "es" : "en";
+      for (const [el, en] of labels) el.textContent = t(en, el.dataset.es);
+      $("#lang").textContent = t("ES", "EN");
+      $("#products").innerHTML = Object.keys(stock)
+        .map(
+          (key) =>
+            '<section><div class="row"><code>' +
+            key +
+            "</code><strong>" +
+            stock[key] +
+            " / " +
+            initial[key] +
+            '</strong></div><div class="bar">' +
+            Array.from({ length: initial[key] }, (_, i) =>
+              i < stock[key] ? '<i class="on"></i>' : "<i></i>",
+            ).join("") +
+            "</div><p>" +
+            t("Units available", "Unidades disponibles") +
+            "</p></section>",
+        )
+        .join("");
+      $("#note").textContent = t(...notice);
+      const body = $("tbody");
+      body.replaceChildren();
+      if (!historyRows.length) {
+        let cell = body.insertRow().insertCell();
+        cell.colSpan = 6;
+        cell.textContent = t("No attempts yet", "Sin intentos todavía");
+      }
+      for (const row of historyRows.slice(-100).reverse()) {
+        const tr = body.insertRow();
+        row.forEach((val, i) => {
+          let cell = tr.insertCell();
+          cell.textContent = i === 5 ? t(...words[val]) : val;
+          if (i === 5 && val > 1) cell.className = "warn";
+        });
+      }
+      $("#csv").disabled = !historyRows.length;
+    }
+    $("#batch").onclick = () => {
+      const res = [
+        submitLine("shop:1001:1", "SW-24", 2),
+        submitLine("shop:1002:1", "AP-6", 1),
+      ];
+      const count = res.filter((v) => v === 0).length;
+      notice = [
+        count + " of 2 applied. Only accepted orders change stock.",
+        count +
+          " de 2 aplicados. Solo los pedidos aceptados cambian el inventario.",
+      ];
+      draw();
+    };
+    $("#last").onclick = () => {
+      init(true);
+      for (let i = 1; i <= 8; i++) submitLine("buyer:" + i, "SW-24", 1);
+      notice = [
+        "1 sale, 7 rejections. Sequential simulation with one switch available.",
+        "1 venta, 7 rechazos. Simulación secuencial con un solo switch disponible.",
+      ];
+      draw();
+    };
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      notice =
+        words[
+          submitLine($("#line").value, $("#sku").value, Number($("#qty").value))
+        ];
+      draw();
+    };
+    $("#reset").onclick = () => {
+      init();
+      $("form").reset();
+      draw();
+    };
+    $("#lang").onclick = () => {
+      es = !es;
+      draw();
+    };
+    $("#csv").onclick = () => {
+      const data = [
+        "attempt,line_id,sku,quantity,stock,result",
+        ...historyRows.map((row) =>
+          [row[0], "'" + row[1], ...row.slice(2, 5), words[row[5]][0]].join(
+            ",",
+          ),
+        ),
+      ];
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([data.join("\r\n")], { type: "text/csv" }),
+      );
+      a.download = "stockflow.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    init();
+    draw();
+  </script>
+</html>
