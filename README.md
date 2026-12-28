@@ -4,6 +4,12 @@ A small PHP 8.4 and MariaDB inventory importer. A marketplace may deliver an ord
 
 **Start with [recordSale](Inventory.php)** for the transaction, then [tests.php](tests.php) for the eight-process stock test. [sync.php](sync.php) reads a simulated marketplace over HTTP. All orders and products are fictional.
 
+## Offline walkthrough
+
+Download [StockFlow.html](StockFlow.html) with GitHub’s **Download raw file** button and open the saved file in a browser. Click **Import batch** twice. The second delivery leaves both balances unchanged. Change the quantity on the same line ID to see a conflict, or start the last-unit scenario and export the attempt history.
+
+This English/Spanish walkthrough uses local fixtures and sequential JavaScript. It never calls the database. Run the PHP tests below to exercise real concurrent writes.
+
 ## Run locally
 
 With Docker Compose v2, run from this directory.
